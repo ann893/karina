@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Голосование — Битва экстрасенсов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1: #06061a;
+    --bg-2: #0f1028;
+    --accent: #ff2133; /* TNT red-ish */
+    --card: linear-gradient(180deg,#0f1333 0%,#0b0d25 100%);
+    --glass: rgba(255,255,255,0.04);
+    --glass-2: rgba(255,255,255,0.02);
+    --muted: rgba(255,255,255,0.6);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: 'Montserrat', system-ui, -apple-system, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(255,33,51,0.06), transparent),
+                radial-gradient(900px 500px at 90% 90%, rgba(0,0,0,0.6), transparent),
+                linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    color:#fff;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding:28px 20px 60px;
+  }
+  .page{
+    max-width:980px;
+    margin:0 auto;
+  }
+  header{
+    display:flex;
+    gap:18px;
+    align-items:center;
+    margin-bottom:22px;
+  }
+  .logo {
+    width:84px;
+    height:84px;
+    background: linear-gradient(135deg,var(--accent),#8b0b19);
+    border-radius:12px;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 36px rgba(255,33,51,0.06);
+    letter-spacing:1px;
+  }
+  .title-block{
+    flex:1;
+  }
+  .site-title{
+    font-size:20px;font-weight:800;letter-spacing:1px;margin:0;
+  }
+  .site-sub{color:var(--muted);font-size:13px;margin-top:6px}
+
+  /* Cards grid */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:18px;
+  }
+  .card{
+    background:var(--card);
+    border-radius:16px;
+    padding:14px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    border:1px solid rgba(255,255,255,0.04);
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  }
+  .card::after{
+    content:"";position:absolute;right:-40px;top:-40px;width:220px;height:220px;
+    background:radial-gradient(circle at 30% 30%, rgba(255,33,51,0.06), transparent 30%);
+    transform:rotate(25deg);pointer-events:none;opacity:0.9
+  }
+  .thumb{width:110px;height:110px;border-radius:12px;overflow:hidden;border:3px solid rgba(255,255,255,0.04)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .meta{flex:1}
+  .name{font-size:18px;font-weight:700;margin-bottom:6px}
+  .role{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .controls{display:flex;gap:8px;align-items:center}
+  .vote-btn{
+    background:linear-gradient(180deg,var(--accent),#b11a2a);
+    border:none;color:white;padding:10px 16px;border-radius:12px;font-weight:700;cursor:pointer;
+    box-shadow:0 8px 24px rgba(177,26,42,0.2);
+  }
+  .vote-btn[disabled]{opacity:0.55;cursor:default}
+  .score-pill{background:rgba(255,255,255,0.04);padding:8px 12px;border-radius:999px;font-weight:700}
+
+  /* Progress rank */
+  .progress{
+    margin-top:10px;background:var(--glass);height:10px;border-radius:10px;overflow:hidden;
+  }
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ff7b8a);width:0%;transition:width 900ms cubic-bezier(.2,.9,.2,1)}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.75));display:none;align-items:center;justify-content:center;z-index:60}
+  .modal{width:92%;max-width:420px;background:linear-gradient(180deg,#0c1230,#071028);border-radius:16px;padding:18px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 30px 80px rgba(0,0,0,0.7)}
+  .modal h3{margin:6px 0 12px;font-size:20px}
+  .score-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .score-btn{padding:12px 0;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.06);cursor:pointer;font-weight:800}
+  .close-small{margin-top:12px;background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:var(--muted)}
+
+  /* Top bar with scoreboard */
+  .topbar{display:flex;align-items:center;gap:12px;margin:18px 0 24px}
+  .standings{display:flex;gap:8px;align-items:center}
+  .medal{background:linear-gradient(180deg,#ffd34d,#ff8a00);color:#1b0b00;padding:6px 10px;border-radius:8px;font-weight:800}
+
+  /* small screens */
+  @media (max-width:420px){.score-grid{grid-template-columns:repeat(5,1fr);font-size:14px}}
+  /* MYSTIC SMOKE EFFECT */
+  .smoke-layer{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+  }
+  .smoke{
+    position:absolute;
+    width:120%;
+    height:120%;
+    top:-10%;
+    left:-10%;
+    background:url('https://i.imgur.com/FkQxK8F.png') repeat;
+    opacity:0.08;
+    animation: drift 38s infinite linear;
+    filter: blur(12px);
+  }
+  .smoke:nth-child(2){
+    opacity:0.05;
+    animation-duration: 52s;
+    transform:scale(1.3) rotate(15deg);
+  }
+  @keyframes drift{
+    from{ transform:translate3d(0,0,0) scale(1); }
+    to{ transform:translate3d(-20%, -10%, 0) scale(1.2); }
+  }
+  /* MYSTIC SMOKE EFFECT */
+  .smoke-layer{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+  }
+  .smoke{
+    position:absolute;
+    width:140%;
+    height:140%;
+    top:-20%;
+    left:-20%;
+    background:url('https://i.imgur.com/FkQxK8F.png') repeat;
+    opacity:0.08;
+    animation: drift 42s infinite linear;
+    filter: blur(14px);
+  }
+  .smoke:nth-child(2){
+    opacity:0.05;
+    animation-duration: 58s;
+    transform:scale(1.4) rotate(18deg);
+  }
+
+  /* FLOATING DUST PARTICLES */
+  .particles{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:1;
+    overflow:hidden;
+  }
+  .particle{
+    position:absolute;
+    width:4px;height:4px;
+    background:rgba(255,255,255,0.35);
+    border-radius:50%;
+    filter:blur(1px);
+    animation: rise var(--dur) linear infinite;
+  }
+  @keyframes rise{
+    from{transform:translateY(100vh) translateX(var(--offset));opacity:0}
+    20%{opacity:0.5}
+    to{transform:translateY(-10vh) translateX(calc(var(--offset) * -1));opacity:0}
+  }
+
+  /* RITUAL GLOW */
+  .ritual-glow{
+    position:fixed;
+    width:100%;height:100%;
+    top:0;left:0;
+    pointer-events:none;
+    background:radial-gradient(circle at 50% 80%, rgba(255,0,60,0.12), transparent 70%);
+    mix-blend-mode:screen;
+    animation: glowPulse 6s ease-in-out infinite;
+  }
+  @keyframes glowPulse{
+    0%{opacity:0.12}
+    50%{opacity:0.22}
+    100%{opacity:0.12}
+  }
+
+  @keyframes drift{
+    from{ transform:translate3d(0,0,0) scale(1); }
+    to{ transform:translate3d(-25%, -12%, 0) scale(1.25); }
+  }
+</style>
+</head>
+<body>
+<!-- mystic smoke -->
+<div class="smoke-layer">
+  <div class="smoke"></div>
+  <div class="smoke"></div>
+</div>
+
+<!-- ritual glow -->
+<div class="ritual-glow"></div>
+
+<!-- floating particles -->
+<div class="particles" id="particles"></div>
+<div class="smoke-layer">
+  <div class="smoke"></div>
+  <div class="smoke"></div>
+</div>
+  <div class="page">
+    <header>
+      <div class="logo">БЭ</div>
+      <div class="title-block">
+        <h1 class="site-title">БИТВА ЭКСТРАСЕНСОВ — ГОЛОСОВАНИЕ</h1>
+        <div class="site-sub">Оцени работу участника и помоги определить сильнейшего</div>
+      </div>
+      <div class="standings">
+        <div class="medal">1</div>
+        <div style="text-align:right">
+          <div style="font-weight:800"> </div>
+          <div style="font-size:12px;color:var(--muted)">Всего голосов: <span id="totalVotes">0</span></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid" id="cards"></div>
+
+  </div>
+
+  <!-- modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 id="modalTitle">Оцени работу</h3>
+      <div id="modalDesc" style="color:var(--muted);font-size:13px;margin-bottom:14px">Выберите оценку от 1 до 10</div>
+      <div class="score-grid" id="scoreGrid">
+        <!-- buttons injected -->
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+        <button class="close-small" id="btnClose">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const participants = [
+  {id:1,name:'Карина Гадалкина',role:'Медиум',img:'1.png',scoreSum:0,votes:0},
+  {id:2,name:'Каринэ Помпеевна',role:'Ясновидящая',img:'2.png',scoreSum:0,votes:0},
+  {id:3,name:'Карина Олеговна Дубровская',role:'Экстрасенс',img:'3.png',scoreSum:0,votes:0}
+];
+
+// try to load saved state
+try{
+  const saved = JSON.parse(localStorage.getItem('be_votes_v1')||'null');
+  if(saved && Array.isArray(saved)){
+    saved.forEach(s=>{
+      const p = participants.find(x=>x.id===s.id);
+      if(p){p.scoreSum=s.scoreSum;p.votes=s.votes}
+    })
+  }
+}catch(e){console.warn(e)}
+
+const cardsEl = document.getElementById('cards');
+const totalVotesEl = document.getElementById('totalVotes');
+
+function render(){
+  cardsEl.innerHTML = '';
+  const totalVotes = participants.reduce((a,b)=>a+b.votes,0);
+  totalVotesEl.textContent = totalVotes;
+
+  // sort by average score
+  const sorted = [...participants].sort((a,b)=> (b.votes?b.scoreSum/b.votes:0) - (a.votes?a.scoreSum/a.votes:0));
+
+  participants.forEach(p=>{
+    const avg = p.votes?Math.round((p.scoreSum/p.votes)*10)/10:0;
+    const pct = totalVotes? Math.min(100, Math.round((p.votes/totalVotes)*100)):0;
+
+    const div = document.createElement('div');
+    div.className='card';
+    div.innerHTML = `
+      <div class="thumb"><img src="${p.img}" alt="${p.name}" onerror="this.src='placeholder.png'"></div>
+      <div class="meta">
+        <div class="name">${p.name}</div>
+        <div class="role">${p.role}</div>
+        <div class="progress" aria-hidden><i style="width:${pct}%"></i></div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="score-pill">AVG: <strong id="avg-${p.id}">${avg}</strong></div>
+            <div style="font-size:12px;color:var(--muted)">${p.votes} голосов</div>
+          </div>
+          <div class="controls">
+            <button class="vote-btn" data-id="${p.id}">Оценить</button>
+          </div>
+        </div>
+      </div>
+    `;
+    cardsEl.appendChild(div);
+  });
+
+  // animate progress bars
+  document.querySelectorAll('.progress > i').forEach(el=>{
+    const w = el.style.width;
+    el.style.width = '0%';
+    setTimeout(()=>el.style.width = w,30);
+  });
+}
+
+render();
+
+// modal logic
+const modalBg = document.getElementById('modalBg');
+const scoreGrid = document.getElementById('scoreGrid');
+const modalTitle = document.getElementById('modalTitle');
+let currentId = null;
+
+// generate score buttons 1..10
+for(let i=1;i<=10;i++){
+  const b = document.createElement('button');
+  b.className='score-btn';
+  b.textContent = i;
+  b.addEventListener('click',()=>submitScore(i));
+  scoreGrid.appendChild(b);
+}
+
+// open modal from vote buttons
+cardsEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.vote-btn');
+  if(!btn) return;
+  const id = Number(btn.dataset.id);
+  const p = participants.find(x=>x.id===id);
+  currentId = id;
+  modalTitle.textContent = `Оцени: ${p.name}`;
+  modalBg.style.display = 'flex';
+});
+
+document.getElementById('btnClose').addEventListener('click',()=>{modalBg.style.display='none'});
+
+function submitScore(score){
+  if(currentId==null) return;
+  const p = participants.find(x=>x.id===currentId);
+  p.scoreSum += score; p.votes += 1;
+  // disable that participant's button for this session
+  const btn = document.querySelector(`.vote-btn[data-id='${p.id}']`);
+  btn.disabled = true; btn.textContent = `Оценено: ${Math.round((p.scoreSum/p.votes)*10)/10}`;
+
+  // persist
+  try{localStorage.setItem('be_votes_v1', JSON.stringify(participants.map(({id,scoreSum,votes})=>({id,scoreSum,votes}))))}catch(e){console.warn(e)}
+
+  modalBg.style.display='none';
+  showToast('Ваш голос учтён');
+  render();
+}
+
+// simple toast
+function showToast(text){
+  const t = document.createElement('div');
+  t.textContent = text;
+  t.style.position='fixed';t.style.left='50%';t.style.bottom='40px';t.style.transform='translateX(-50%)';
+  t.style.background='linear-gradient(90deg, rgba(255,33,51,0.15), rgba(255,128,128,0.06))';
+  t.style.border='1px solid rgba(255,33,51,0.18)';t.style.padding='12px 18px';t.style.borderRadius='12px';
+  t.style.fontWeight='800';t.style.zIndex=120;document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity 400ms';setTimeout(()=>t.remove(),450)},1400);
+}
+
+</script>
+</body>
+</html>
